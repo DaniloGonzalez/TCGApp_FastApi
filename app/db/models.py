@@ -1,5 +1,4 @@
 from datetime import date, datetime, timezone
-from typing import Literal
 from uuid import uuid4
 
 from sqlmodel import Field, SQLModel
@@ -14,7 +13,7 @@ class User(SQLModel, table=True):
     nombre: str = Field(min_length=1, max_length=120)
     email: str = Field(index=True, unique=True, max_length=254)
     password_hash: str
-    rol: Literal["admin", "jugador"] = Field(default="jugador", index=True)
+    rol: str = Field(default="jugador", index=True)
     activo: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
