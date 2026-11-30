@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "TCG App API v1",
+    "description": "Colección de evaluación para autenticación y gestión de torneos. Iniciar sesión con una cuenta demo para definir access_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "access_token", "value": "" },
+    { "key": "player_token", "value": "" },
+    { "key": "torneo_id", "value": "gundam-santiago-cup" }
+  ],
+  "item": [
+    {
+      "name": "Sistema",
+      "item": [
+        { "name": "Health", "request": { "method": "GET", "url": "{{base_url}}/health" } }
+      ]
+    },
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login admin demo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Login correcto', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.collectionVariables.set('access_token', body.access_token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@tcgapp.cl\",\n  \"password\": \"admin123\"\n}" }, "url": "{{base_url}}/auth/login" }
+        },
+        {
+          "name": "Login jugador demo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Login correcto', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.collectionVariables.set('player_token', body.access_token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@tcgapp.cl\",\n  \"password\": \"user123\"\n}" }, "url": "{{base_url}}/auth/login" }
+        },
+        { "name": "Mi perfil", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }], "url": "{{base_url}}/auth/me" } },
+        {
+          "name": "Registro de jugador",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Jugador Postman\",\n  \"email\": \"jugador.postman@example.cl\",\n  \"password\": \"clave-segura-123\"\n}" }, "url": "{{base_url}}/auth/register" }
+        }
+      ]
+    },
+    {
+      "name": "Torneos - lectura pública",
+      "item": [
+        { "name": "Listar torneos", "request": { "method": "GET", "url": "{{base_url}}/torneos?limit=20&offset=0" } },
+        { "name": "Filtrar torneos", "request": { "method": "GET", "url": "{{base_url}}/torneos?juego=Pok%C3%A9mon&nombre=League" } },
+        { "name": "Detalle", "request": { "method": "GET", "url": "{{base_url}}/torneos/{{torneo_id}}" } }
+      ]
+    },
+    {
+      "name": "Torneos - admin",
+      "item": [
+        {
+          "name": "Crear torneo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Creado', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('torneo_id', pm.response.json().id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Copa Postman\",\n  \"descripcion\": \"Torneo creado desde Postman\",\n  \"juego\": \"Pokémon TCG\",\n  \"fecha\": \"2026-12-15\",\n  \"formato\": \"Standard\",\n  \"inscritos\": 0,\n  \"cupo\": 16,\n  \"estado\": \"Inscripciones abiertas\"\n}" }, "url": "{{base_url}}/torneos" }
+        },
+        {
+          "name": "Editar torneo",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Copa Postman actualizada\",\n  \"descripcion\": \"Descripción editada\",\n  \"juego\": \"Pokémon TCG\",\n  \"fecha\": \"2026-12-15\",\n  \"formato\": \"Standard\",\n  \"inscritos\": 0,\n  \"cupo\": 16,\n  \"estado\": \"Inscripciones abiertas\"\n}" }, "url": "{{base_url}}/torneos/{{torneo_id}}" }
+        },
+        { "name": "Eliminar torneo", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }], "url": "{{base_url}}/torneos/{{torneo_id}}" } },
+        { "name": "Validar permiso jugador (espera 403)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{player_token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"No autorizado\",\n  \"descripcion\": \"Debe ser rechazado\",\n  \"juego\": \"Pokémon TCG\",\n  \"fecha\": \"2026-12-15\",\n  \"formato\": \"Standard\",\n  \"inscritos\": 0,\n  \"cupo\": 16,\n  \"estado\": \"Inscripciones abiertas\"\n}" }, "url": "{{base_url}}/torneos" } }
+      ]
+    },
+    {
+      "name": "Validaciones",
+      "item": [
+        { "name": "Login inválido (espera 401)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@tcgapp.cl\",\n  \"password\": \"incorrecta\"\n}" }, "url": "{{base_url}}/auth/login" } },
+        { "name": "Torneo inexistente (espera 404)", "request": { "method": "GET", "url": "{{base_url}}/torneos/no-existe" } },
+        { "name": "Cupo inválido (espera 422)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cupo inválido\",\n  \"descripcion\": \"Prueba de validación\",\n  \"juego\": \"Pokémon TCG\",\n  \"fecha\": \"2026-12-15\",\n  \"formato\": \"Standard\",\n  \"inscritos\": 20,\n  \"cupo\": 10,\n  \"estado\": \"Inscripciones abiertas\"\n}" }, "url": "{{base_url}}/torneos" } }
+      ]
+    }
+  ]
+}
